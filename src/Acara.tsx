@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { backgrounds } from "./styles";
 import { db, download, file, filters, frames, invite, valid } from "./data";
 import {
   commit,
@@ -297,6 +298,19 @@ export default function Acara() {
                   {filters.map((x, i) => (
                     <option key={x} value={i}>
                       {x}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Latar
+                <select
+                  value={edit.bg ?? 0}
+                  onChange={(e) => set({ ...edit, bg: +e.target.value })}
+                >
+                  {backgrounds.map((b, i) => (
+                    <option key={i} value={i}>
+                      {b.name}
                     </option>
                   ))}
                 </select>

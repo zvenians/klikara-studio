@@ -7,12 +7,19 @@ Photobooth berbahasa Indonesia untuk foto pribadi dan pesta kecil. Semua proses 
 ![Tampilan desktop](docs/desktop.png)
 <img src="docs/mobile.png" alt="Tampilan ponsel" width="320">
 
+## Koleksi dan pemisah latar
+
+- [Fandom](https://klikara-studio.vercel.app/bingkai?kategori=fandom) berisi 12 desain penggemar dengan tipografi dan pola orisinal. Tidak ada afiliasi resmi. Periksa hak merek sebelum penggunaan komersial.
+- Di Studio, pilih Latar setelah memotret atau mengunggah. Pilihan Studio dan Polos menampilkan latar potret netral dan warna pasfoto terlebih dahulu. Latar studio memakai segmentasi orang. Tautan lama tanpa pilihan latar tetap memakai Asli.
+- [Hapus latar](https://klikara-studio.vercel.app/hapus-latar) memisahkan benda atau orang secara otomatis. Mode Benda memakai U²-NetP, mode Orang memakai MediaPipe. Model baru dimuat saat dipakai. Periksa rambut dan objek bening dengan latar hitam atau putih. Gunakan kuas untuk koreksi dan unduh PNG dengan alfa. Versi mandiri mempertahankan rasio gambar hingga sisi panjang 2560 piksel. Versi di editor memakai sumber persegi 1080 piksel sebelum filter.
+- Jalankan `node looks-test.mjs` saat preview port 4174 aktif untuk menguji katalog, QR lama, pemisahan dan unduh. Skor Lighthouse di bagian bawah berasal dari rilis awal.
+
 ## Cara mencoba
 
 1. Masuk ke Studio, izinkan kamera atau pilih JPG, PNG, WebP. Maksimum per foto 10 MB dan 32 megapiksel. Gambar dipotong persegi dari tengah sebelum zoom. Pilih bingkai sebelum mengambil foto.
 2. Coba Ceri untuk tiga pose. Atur timer dan aktifkan pengambilan berurutan. Gunakan cermin, garis bantu atau bayangan dari slot sebelumnya. Pilih nomor tertentu untuk memotret ulang, menukar, atau mengatur zoom dan posisi.
 3. Buka hasil setelah semua slot terisi. Simpan PNG, Story 1080 × 1920 atau 4R 1200 × 1800. Bagikan lewat menu perangkat bila didukung. Tombol simpan ke album membuat salinan lokal. Foto sesi yang belum disimpan hilang jika keluar halaman.
-4. Untuk acara, buka /acara pada perangkat pribadi. Buat kata sandi unik minimal 12 karakter. Buat acara, isi judul, tanggal, bingkai dan filter. Bagikan kode QR atau salin tautan. Tanggal acara adalah catatan pengelola. Tanggal cetakan mengikuti perangkat tamu. Mengubah preset memerlukan QR baru.
+4. Untuk acara, buka /acara pada perangkat pribadi. Buat kata sandi unik minimal 12 karakter. Buat acara, isi judul, tanggal, bingkai, filter dan latar. Bagikan kode QR atau salin tautan. Tanggal acara adalah catatan pengelola. Tanggal cetakan mengikuti perangkat tamu. Mengubah preset memerlukan QR baru.
 5. Cari atau filter acara, ubah, pilih beberapa untuk dihapus, periksa log, unduh cadangan dan kunci panel. Saat terkunci, pilih JSON cadangan dan masukkan kata sandi pembuatnya untuk memulihkan. Simpan cadangan lain sebelum menimpa data.
 6. Tamu menggunakan perangkat masing-masing. Tautan berfungsi sebagai salinan preset publik. Jangan menggunakan profil browser pemilik sebagai kios umum. Panel ini mengelola acara di satu browser, tanpa CMS global, akun staf, analitik pengunjung atau sinkronisasi server.
 
@@ -45,7 +52,7 @@ Dari terminal lain jalankan `npm test` dan `BASE=http://127.0.0.1:4174 node shot
 
 ### Data
 
-Migrasi pertama melalui callback upgrade di src/data.ts membuka database klikara versi 1. Store album memetakan timestamp milidetik ke data URL PNG. Store vault memetakan owner ke versi, salt, IV dan ciphertext. Seed statis enam gaya, lima filter, sepuluh ide pose. Album dan acara baru kosong. Tidak ada data tamu awal. Untuk perubahan skema, naikkan versi dan tambah migrasi bersyarat oldVersion. Uji pemulihan versi sebelumnya sebelum merilis. Perubahan domain, protokol, profil atau port menghasilkan penyimpanan terpisah.
+Migrasi pertama melalui callback upgrade di src/data.ts membuka database klikara versi 1. Store album memetakan timestamp milidetik ke data URL PNG. Store vault memetakan owner ke versi, salt, IV dan ciphertext. Seed statis 36 bingkai, 24 filter termasuk Asli, 33 latar pengganti, sepuluh ide pose. Album dan acara baru kosong. Tidak ada data tamu awal. Untuk perubahan skema, naikkan versi dan tambah migrasi bersyarat oldVersion. Uji pemulihan versi sebelumnya sebelum merilis. Perubahan domain, protokol, profil atau port menghasilkan penyimpanan terpisah.
 
 ### Deployment
 

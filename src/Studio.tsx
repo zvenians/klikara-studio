@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import {
   frames,
-  filters,
+  type Preset,
   poses,
   fromHash,
   shot,
@@ -26,16 +26,21 @@ import {
   fx,
   type Shot,
 } from "./data";
+import { Looks, Cutout } from "./Looks";
+import { backgroundError } from "./paint";
+import { lazy } from "react";
+const Remove = lazy(() => import("./Remove"));
 const params = new URLSearchParams(location.search),
   guest = fromHash();
 const defaultFrame = Number(params.get("frame"));
-const initial = guest || {
+const initial: Preset = guest || {
   frame: frames[defaultFrame] ? defaultFrame : 0,
   filter: 0,
   name: "",
 };
 const gallery = params.has("galeri");
 export default function Studio() {
+  const [cut, cutout] = useState(false);
   const [p, set] = useState(initial),
     [shots, update] = useState<(Shot | null)[]>([null, null, null, null]),
     [pos, select] = useState(0),
@@ -62,6 +67,11 @@ export default function Studio() {
   const f = frames[p.frame],
     t = shots[pos],
     full = shots.slice(0, f.n).every(Boolean);
+  function change(next: Preset) {
+    if (next.frame !== p.frame && pos >= frames[next.frame].n) select(0);
+    tell("");
+    set(next);
+  }
   function stop() {
     token.current++;
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -88,9 +98,14 @@ export default function Studio() {
         .then((c) => {
           if (ok) show(c.toDataURL("image/png"));
         })
-        .catch(() =>
-          tell("Hasil gagal dibuat. Kurangi ukuran foto lalu coba lagi."),
-        );
+        .catch((e) => {
+          if (ok)
+            tell(
+              p.bg
+                ? backgroundError(e)
+                : "Hasil gagal dibuat. Periksa foto dan coba lagi.",
+            );
+        });
     return () => {
       ok = false;
     };
@@ -222,6 +237,7 @@ export default function Studio() {
   function reset() {
     if (confirm("Hapus semua foto di sesi ini?")) location.reload();
   }
+  if (cut && t) return <Remove source={t.src} exit={() => cutout(false)} />;
   return (
     <section className="wrap studio">
       <div className="line">
@@ -238,7 +254,11 @@ export default function Studio() {
               {result ? (
                 <img alt="Hasil susunan foto" src={result} />
               ) : (
-                <span>Menyusun foto…</span>
+                <span>
+                  {msg
+                    ? "Pilih latar lain untuk melanjutkan."
+                    : "Menyusun foto…"}
+                </span>
               )}
             </div>
           ) : (
@@ -262,15 +282,7 @@ export default function Studio() {
                 {left > 0 && <b role="status">{left}</b>}
                 {!ready &&
                   (t ? (
-                    <img
-                      src={t.src}
-                      alt={"Foto " + (pos + 1)}
-                      style={{
-                        transform: "scale(" + t.zoom + ")",
-                        transformOrigin: t.x + "% " + t.y + "%",
-                        filter: fx[p.filter],
-                      }}
-                    />
+                    <Cutout photo={t} bg={p.bg ?? 0} filter={p.filter} />
                   ) : (
                     <div className="start">
                       {busy ? (
@@ -446,6 +458,7 @@ export default function Studio() {
               >
                 Kembali mengedit
               </button>
+              <Looks p={p} change={change} src={t?.src} final />
               {guest && <button onClick={reset}>Selesai dan hapus sesi</button>}
             </>
           ) : (
@@ -463,9 +476,20 @@ export default function Studio() {
                   Lihat hasil
                 </button>
               )}
+              <Looks p={p} change={change} src={t?.src} />
               {t && !ready && (
                 <>
                   <h2>Atur foto {pos + 1}</h2>
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      stop();
+                      cutout(true);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    Hapus latar · PNG transparan
+                  </button>
                   {(["zoom", "x", "y"] as const).map((key, i) => (
                     <label key={key}>
                       {["Perbesar", "Geser horizontal", "Geser vertikal"][i]}
@@ -504,22 +528,6 @@ export default function Studio() {
               )}
               <h2>Pengaturan</h2>
               <label>
-                Bingkai
-                <select
-                  value={p.frame}
-                  onChange={(e) => {
-                    set({ ...p, frame: +e.target.value });
-                    select(0);
-                  }}
-                >
-                  {frames.map((a, i) => (
-                    <option key={i} value={i}>
-                      {a.name} · {a.n} foto
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
                 Teks cetakan
                 <input
                   value={p.name}
@@ -535,19 +543,6 @@ export default function Studio() {
                   onChange={() => stamp(!date)}
                 />
                 Cantumkan tanggal
-              </label>
-              <label>
-                Filter
-                <select
-                  value={p.filter}
-                  onChange={(e) => set({ ...p, filter: +e.target.value })}
-                >
-                  {filters.map((x, i) => (
-                    <option key={x} value={i}>
-                      {x}
-                    </option>
-                  ))}
-                </select>
               </label>
               <label>
                 Timer

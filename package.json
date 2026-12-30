@@ -14,8 +14,10 @@
     "@fontsource-variable/dm-sans": "^6.0.1",
     "@fontsource-variable/fraunces": "^6.0.2",
     "@fontsource/caveat": "^6.0.1",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "idb": "^8.0.4",
     "lucide-react": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

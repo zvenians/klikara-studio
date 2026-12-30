@@ -4,6 +4,7 @@ const titles = new Set();
 for (const page of [
   "",
   "studio",
+  "hapus-latar",
   "bingkai",
   "acara",
   "album",

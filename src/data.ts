@@ -1,12 +1,7 @@
 import { openDB } from "idb";
-export const frames = [
-  { name: "Ceri", bg: "#ffe0e3", ink: "#ac1727", n: 3, cols: 1 },
-  { name: "Klasik", bg: "#fffdf4", ink: "#301a17", n: 3, cols: 1 },
-  { name: "Tengah Malam", bg: "#241f20", ink: "#fff5de", n: 4, cols: 1 },
-  { name: "Langit", bg: "#c7e1ff", ink: "#142b64", n: 4, cols: 2 },
-  { name: "Mentega", bg: "#ffe48a", ink: "#622814", n: 1, cols: 1 },
-  { name: "Daun", bg: "#d4e6bd", ink: "#264b31", n: 2, cols: 1 },
-];
+import { frames, filters, fx, backgrounds } from "./styles";
+import { image, portrait } from "./paint";
+export { frames, filters, fx } from "./styles";
 export const poses = [
   "Pipi ketemu pipi",
   "Tatap teman di sebelah",
@@ -19,15 +14,12 @@ export const poses = [
   "Pose paling formal",
   "Tiru ekspresi teman",
 ];
-export const filters = ["Asli", "Monokrom", "Senja", "Film", "Dingin"];
-export const fx = [
-  "none",
-  "grayscale(1) contrast(1.13)",
-  "sepia(.38) saturate(1.32)",
-  "contrast(.9) sepia(.23) brightness(1.06)",
-  "hue-rotate(15deg) saturate(.82)",
-];
-export type Preset = { name: string; frame: number; filter: number };
+export type Preset = {
+  name: string;
+  frame: number;
+  filter: number;
+  bg?: number;
+};
 export const valid = (p: Preset) =>
   p &&
   typeof p.name === "string" &&
@@ -35,12 +27,18 @@ export const valid = (p: Preset) =>
   Number.isInteger(p.frame) &&
   !!frames[p.frame] &&
   Number.isInteger(p.filter) &&
-  !!filters[p.filter];
+  !!filters[p.filter] &&
+  (p.bg === undefined || (Number.isInteger(p.bg) && !!backgrounds[p.bg]));
 export const invite = (p: Preset) =>
   location.origin +
   "/studio#" +
   encodeURIComponent(
-    JSON.stringify({ name: p.name, frame: p.frame, filter: p.filter }),
+    JSON.stringify({
+      name: p.name,
+      frame: p.frame,
+      filter: p.filter,
+      bg: p.bg ?? 0,
+    }),
   );
 export function fromHash(): Preset | null {
   try {
@@ -90,7 +88,7 @@ export function square(
   c.drawImage(im, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 1080, 1080);
   return c.canvas.toDataURL("image/jpeg", 0.94);
 }
-export async function read(f: File) {
+export async function decode(f: File) {
   const sig = [...new Uint8Array(await f.slice(0, 12).arrayBuffer())].join(",");
   if (
     f.size > 10000000 ||
@@ -108,6 +106,14 @@ export async function read(f: File) {
   )
     throw Error();
   const bitmap = await createImageBitmap(f);
+  if (bitmap.width * bitmap.height > 32000000) {
+    bitmap.close();
+    throw Error();
+  }
+  return bitmap;
+}
+export async function read(f: File) {
+  const bitmap = await decode(f);
   try {
     return square(bitmap);
   } finally {
@@ -124,18 +130,59 @@ export async function render(
 ) {
   const f = frames[p.frame],
     s = f.cols === 1 ? 1000 : 500,
-    pad = 45,
+    pad = f.motif ? 80 : 45,
     w = s * f.cols + pad * (1 + f.cols),
     rows = f.n / f.cols,
-    h = (s + pad) * rows + 180;
+    fan = f.category === "Fandom",
+    top = fan ? 122 : 0,
+    h = (s + pad) * rows + 180 + top;
   const c = canvas(w, h);
   c.fillStyle = f.bg;
   c.fillRect(0, 0, w, h);
+  if (f.motif) {
+    const pattern = c.createPattern(await image(f.motif), "repeat")!;
+    pattern.setTransform(new DOMMatrix().scale(80 / 48));
+    c.fillStyle = pattern;
+    c.fillRect(0, top, w, h - 180 - top);
+  }
   await document.fonts.ready;
+  if (fan) {
+    c.textAlign = "center";
+    c.fillStyle = f.ink;
+    c.font = "900 80px DM,sans-serif";
+    if (f.name === "BTS") {
+      c.font = "900 70px DM,sans-serif";
+      for (let j = -3; j <= 3; j++) {
+        const x = w / 2 + 44 * j,
+          y = 95 + Math.abs(j) * 3;
+        c.beginPath();
+        c.moveTo(x - 10, y);
+        c.lineTo(x, y - 12);
+        c.lineTo(x + 10, y);
+        c.lineTo(x, y + 12);
+        c.fill();
+      }
+      c.fillText("B T S", w / 2, 70);
+    } else {
+      if (f.name === "Marvel") {
+        c.fillStyle = "#ffdc52";
+        for (const x of [85, w - 85]) {
+          c.beginPath();
+          c.moveTo(x + 35, 10);
+          c.lineTo(x - 29, 62);
+          c.lineTo(x - 3, 62);
+          c.lineTo(x - 30, 114);
+          c.lineTo(x + 32, 49);
+          c.lineTo(x + 7, 49);
+          c.fill();
+        }
+        c.fillStyle = f.ink;
+      }
+      c.fillText(f.name.toUpperCase(), w / 2, 91, w - 120);
+    }
+  }
   for (const [i, t] of list.entries()) {
-    const im = new Image();
-    im.src = t.src;
-    await im.decode();
+    const im = await portrait(t.src, p.bg);
     const z = im.width / t.zoom;
     c.filter = fx[p.filter];
     c.drawImage(
@@ -145,7 +192,7 @@ export async function render(
       z,
       z,
       pad + (i % f.cols) * (s + pad),
-      pad + Math.floor(i / f.cols) * (s + pad),
+      top + pad + Math.floor(i / f.cols) * (s + pad),
       s,
       s,
     );

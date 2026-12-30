@@ -11,6 +11,11 @@ for (const [path, title, desc] of [
     "Foto bareng dari HP atau laptop, pilih bingkai dan unduh strip untuk dicetak. Foto tetap di perangkatmu.",
   ],
   [
+    "hapus-latar",
+    "Hapus latar foto",
+    "Pisahkan orang atau benda dari latar dan unduh PNG transparan di perangkatmu.",
+  ],
+  [
     "studio",
     "Studio foto",
     "Ambil foto dengan timer dan arahan pose atau masukkan foto dari galeri.",
@@ -73,4 +78,8 @@ fs.writeFileSync(
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
     urls +
     "</urlset>",
+);
+fs.copyFileSync(
+  "node_modules/@mediapipe/tasks-vision/NOTICE",
+  "dist/licenses/mediapipe-notice.txt",
 );

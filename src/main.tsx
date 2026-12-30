@@ -15,12 +15,14 @@ import {
 } from "lucide-react";
 import { frames, poses } from "./data";
 import "./style.css";
+const Remove = lazy(() => import("./Remove"));
 const Studio = lazy(() => import("./Studio")),
   Acara = lazy(() => import("./Acara")),
   Album = lazy(() => import("./Album"));
 const here = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
 const links = [
   ["/bingkai", "Bingkai"],
+  ["/hapus-latar", "Hapus latar"],
   ["/acara", "Untuk acara"],
   ["/bantuan", "Bantuan"],
   ["/album", "Album saya"],
@@ -69,7 +71,15 @@ function Strip({ id, side = 0 }: { id: number; side?: number }) {
   const f = frames[id],
     a = side === 1 ? 0 : side === 2 ? 1 : (id + 2) % 3;
   return (
-    <div className={"paper p" + id} style={{ background: f.bg, color: f.ink }}>
+    <div
+      className={"paper p" + (f.cols === 2 ? 3 : [0, 4, 5, 0, 2][f.n])}
+      style={{
+        backgroundColor: f.bg,
+        color: f.ink,
+        backgroundImage: f.motif ? 'url("' + f.motif + '")' : undefined,
+        backgroundSize: 9,
+      }}
+    >
       <div style={{ gridTemplateColumns: "1fr ".repeat(f.cols) }}>
         {Array.from({ length: f.n }, (_, i) => (
           <img
@@ -102,13 +112,20 @@ function Strip({ id, side = 0 }: { id: number; side?: number }) {
             src={
               side
                 ? "/f" + (a + i * 3) + ".webp"
-                : "/c" + ([0, 1, 1, 2, 3, 3][id] + 4 * i) + ".webp"
+                : "/c" + (([0, 1, 1, 2, 3, 3][id] ?? id % 4) + 4 * i) + ".webp"
             }
           />
         ))}
       </div>
-      <strong>
-        {id === 0 ? (
+      <strong
+        style={{
+          backgroundColor: f.bg,
+          fontSize: f.category === "Fandom" ? "11cqw" : undefined,
+        }}
+      >
+        {f.category === "Fandom" ? (
+          f.name
+        ) : id === 0 ? (
           <>
             <Heart fill="currentColor" size={16} /> Klikara{" "}
             <Heart fill="currentColor" size={16} />
@@ -208,7 +225,12 @@ function Home() {
   );
 }
 function Catalog({ home = false }: { home?: boolean }) {
-  const [n, set] = useState(0);
+  const [n, set] = useState(0),
+    [style, pick] = useState(
+      !home && new URLSearchParams(location.search).get("kategori") === "fandom"
+        ? "Fandom"
+        : "Semua",
+    );
   return (
     <section className="wrap">
       <div className="line">
@@ -235,10 +257,45 @@ function Catalog({ home = false }: { home?: boolean }) {
           </>
         )}
       </div>
+      {!home && (
+        <div className="groups catalog-groups">
+          {["Semua", "Fandom", "Polos", "Manis", "Retro", "Grafis"].map((g) => (
+            <button key={g} aria-pressed={style === g} onClick={() => pick(g)}>
+              {g}
+            </button>
+          ))}
+        </div>
+      )}
+      {style === "Fandom" && (
+        <p>
+          Desain penggemar buatan Klikara. Koleksi ini tidak berafiliasi dengan
+          artis atau studio terkait.
+        </p>
+      )}
+      {!home &&
+        !frames.some(
+          (f) =>
+            (!n || f.n === n) && (style === "Semua" || style === f.category),
+        ) && (
+          <p>
+            Tidak ada kombinasi ini.{" "}
+            <button
+              onClick={() => {
+                set(0);
+                pick("Semua");
+              }}
+            >
+              Tampilkan semua
+            </button>
+          </p>
+        )}
       <div className="catalog">
         {frames.map(
           (f, i) =>
-            (home ? [0, 3, 5, 4].includes(i) : !n || f.n === n) && (
+            (home
+              ? [0, 3, 5, 4].includes(i)
+              : (!n || f.n === n) &&
+                (style === "Semua" || style === f.category)) && (
               <a key={i} href={"/studio?frame=" + i}>
                 <div>
                   <Strip id={i} />
@@ -255,6 +312,14 @@ function Catalog({ home = false }: { home?: boolean }) {
   );
 }
 const faq = [
+  [
+    "Bagaimana cara membuat PNG transparan?",
+    "Buka Hapus latar, pilih Orang atau Benda, lalu masukkan foto. Geser batas objek dan kehalusan untuk merapikan tepi. Pakai kuas Hapus atau Pulihkan jika ada bagian yang terlewat. Unduh PNG transparan untuk menyimpan subjek saja.",
+  ],
+  [
+    "Kapan latar studio berubah?",
+    "Latar muncul setelah memotret atau memilih file. Pilih Latar lalu Studio untuk pilihan pasfoto atau potret. Pilihan Asli mengembalikan foto awal. Gunakan latar sederhana dan pencahayaan merata agar tepi rambut lebih jelas.",
+  ],
   [
     "Bagaimana kalau kamera ditolak?",
     "Buka pengaturan situs di browser, izinkan kamera, lalu muat ulang. Tutup aplikasi lain yang memakai kamera. Kamu juga bisa memilih foto dari galeri.",
@@ -327,7 +392,7 @@ function Policy() {
         ],
         [
           "Tautan dan layanan",
-          "Nama acara dan gaya bingkai dapat dibaca siapa pun yang memegang tautan atau QR. Hindari informasi pribadi. Hosting Vercel dapat mencatat alamat IP dan permintaan halaman. Klikara tidak memasang pelacak iklan.",
+          "Nama acara dan gaya bingkai dapat dibaca siapa pun yang memegang tautan atau QR. Hindari informasi pribadi. Hosting Vercel dapat mencatat alamat IP dan permintaan halaman. Klikara tidak memasang pelacak iklan. Model pemisah subjek diunduh dari situs ini. Foto diproses di perangkat dan kebijakan koneksi membatasi permintaan ke situs ini.",
         ],
         [
           "Sebelum berbagi",
@@ -352,6 +417,7 @@ function App() {
       "": <Home />,
       "/studio": <Studio />,
       "/bingkai": <Catalog />,
+      "/hapus-latar": <Remove />,
       "/bantuan": <Help />,
       "/acara": <Acara />,
       "/album": <Album />,

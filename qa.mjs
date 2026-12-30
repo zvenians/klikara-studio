@@ -36,6 +36,7 @@ try {
   for (const url of [
     "/",
     "/studio",
+    "/hapus-latar",
     "/acara",
     "/album",
     "/bingkai",
@@ -68,7 +69,7 @@ try {
   assert.equal(await p.locator("article").count(), 1);
   await go("/bingkai");
   await p.locator("select").selectOption("1");
-  await p.locator(".catalog a").click();
+  await p.locator(".catalog a").first().click();
   await p.waitForSelector(".screen");
   const up = p.locator("input[type=file]");
   await up.setInputFiles({
@@ -117,10 +118,15 @@ try {
   await click("Buat panel");
   await click("Buat acara");
   await p.getByLabel("Nama di").fill("Pesta Uji");
+  await p.getByRole("combobox", {name:"Latar"}).selectOption("25");
   await click("Simpan");
   await click("Bagikan QR");
   await p.locator("img[alt^=QR]").waitFor();
   const url = await p.getByText("Buka studio").getAttribute("href");
+  assert.equal(
+    JSON.parse(decodeURIComponent(new URL(url).hash.slice(1))).bg,
+    25,
+  );
   await click("Edit");
   await p.getByLabel("Nama di").fill("Acara Uji");
   await click("Simpan");
